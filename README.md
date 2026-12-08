@@ -250,18 +250,24 @@ Set `modelId` on every subject you build. Per-entity overrides and cached scores
 are keyed by model class **and** id, so a subject without it silently loses its
 saved title, description, focus keyword and scores.
 
-Full detail in [`docs/integration.md`](docs/integration.md).
+Full detail in [`docs/12-seo-integration.md`](docs/12-seo-integration.md).
 
 ## Documentation
 
 | | |
 |---|---|
-| [`docs/integration.md`](docs/integration.md) | Registering a content source |
-| [`docs/admin.md`](docs/admin.md) | The admin screens |
-| [`docs/headless.md`](docs/headless.md) | SEO in the delivery API |
-| [`docs/schema.md`](docs/schema.md) | Structured data and the `@graph` |
-| [`docs/tokens.md`](docs/tokens.md) | Template tokens |
-| [`docs/ai-platforms.md`](docs/ai-platforms.md) | `llms.txt` and AI crawler policy |
+| [`docs/01-seo-overview.md`](docs/01-seo-overview.md) | Overview and feature list |
+| [`docs/02-seo-installation.md`](docs/02-seo-installation.md) | Installing, permissions, cron and queue |
+| [`docs/03-seo-configuration.md`](docs/03-seo-configuration.md) | The settings screen and `config/seo.php` |
+| [`docs/04-seo-usage.md`](docs/04-seo-usage.md) | The admin screens, the entry editor panel, scans and commands |
+| [`docs/05-seo-meta-and-open-graph.md`](docs/05-seo-meta-and-open-graph.md) | How meta, robots, canonicals and social tags are resolved |
+| [`docs/06-seo-tokens.md`](docs/06-seo-tokens.md) | Template tokens |
+| [`docs/07-seo-structured-data.md`](docs/07-seo-structured-data.md) | Structured data and the `@graph` |
+| [`docs/08-seo-sitemaps-and-robots.md`](docs/08-seo-sitemaps-and-robots.md) | Sitemaps, `robots.txt`, site icon and IndexNow |
+| [`docs/09-seo-redirects.md`](docs/09-seo-redirects.md) | Redirects and the 404 log |
+| [`docs/10-seo-ai-platforms.md`](docs/10-seo-ai-platforms.md) | `llms.txt` and AI crawler policy |
+| [`docs/11-seo-headless.md`](docs/11-seo-headless.md) | SEO in the delivery API |
+| [`docs/12-seo-integration.md`](docs/12-seo-integration.md) | Registering a content source |
 
 ---
 
