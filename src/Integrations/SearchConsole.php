@@ -54,69 +54,25 @@ final class SearchConsole
      */
     public function metricsFor(string $url, int $days = 28): ?array
     {
-        if (! $this->isConfigured() || trim($url) === '') {
+        if (trim($url) === '') {
             return null;
         }
 
-        $cacheKey = 'seo:gsc:url:'.hash('sha256', $url.'|'.$days);
-        $cached = Cache::get($cacheKey);
-
-        if (is_array($cached)) {
-            /** @var array{clicks: int, impressions: int, ctr: float, position: float} $cached */
-            return $cached;
-        }
-
-        $token = $this->accessToken();
-
-        if ($token === null) {
-            return null;
-        }
-
-        $site = rawurlencode(SeoSettings::get()->search_console_site);
-
-        try {
-            $response = Http::withToken($token)
-                ->timeout(15)
-                ->acceptJson()
-                ->post(self::API_HOST."/webmasters/v3/sites/{$site}/searchAnalytics/query", [
-                    'startDate' => now()->subDays($days)->toDateString(),
-                    'endDate' => now()->toDateString(),
-                    'dimensions' => ['page'],
-                    'dimensionFilterGroups' => [[
-                        'filters' => [[
-                            'dimension' => 'page',
-                            'operator' => 'equals',
-                            'expression' => $url,
-                        ]],
-                    ]],
-                    'rowLimit' => 1,
-                ]);
-        } catch (Throwable $e) {
-            Log::warning('Search Console query failed.', ['exception' => $e->getMessage()]);
-
-            return null;
-        }
-
-        if (! $response->successful()) {
-            Log::warning('Search Console query rejected.', ['status' => $response->status()]);
-
-            return null;
-        }
-
-        $row = $response->json('rows.0');
-
-        $metrics = [
-            'clicks' => (int) (is_array($row) ? ($row['clicks'] ?? 0) : 0),
-            'impressions' => (int) (is_array($row) ? ($row['impressions'] ?? 0) : 0),
-            'ctr' => (float) (is_array($row) ? ($row['ctr'] ?? 0) : 0),
-            'position' => (float) (is_array($row) ? ($row['position'] ?? 0) : 0),
-        ];
-
-        // Cached even when the row is empty: a page with no impressions yet would
-        // otherwise re-query on every editor load.
-        Cache::put($cacheKey, $metrics, $this->metricsTtl);
-
-        return $metrics;
+        // The rows are cached even when empty: a page with no impressions yet
+        // would otherwise re-query on every editor load.
+        return $this->metrics($this->query([
+            'startDate' => now()->subDays($days)->toDateString(),
+            'endDate' => now()->toDateString(),
+            'dimensions' => ['page'],
+            'dimensionFilterGroups' => [[
+                'filters' => [[
+                    'dimension' => 'page',
+                    'operator' => 'equals',
+                    'expression' => $url,
+                ]],
+            ]],
+            'rowLimit' => 1,
+        ], 'url:'.$url.'|'.$days));
     }
 
     /**
@@ -227,12 +183,22 @@ final class SearchConsole
      */
     private function totalsBetween(mixed $start, mixed $end, int $days): ?array
     {
-        $rows = $this->query([
+        return $this->metrics($this->query([
             'startDate' => $start->toDateString(),
             'endDate' => $end->toDateString(),
             'rowLimit' => 1,
-        ], 'totals:'.$start->toDateString().':'.$days);
+        ], 'totals:'.$start->toDateString().':'.$days));
+    }
 
+    /**
+     * The four headline figures from a query's first row; zeros when the query
+     * answered with no rows, null when it could not answer at all.
+     *
+     * @param  list<array<string, mixed>>|null  $rows
+     * @return array{clicks: int, impressions: int, ctr: float, position: float}|null
+     */
+    private function metrics(?array $rows): ?array
+    {
         if ($rows === null) {
             return null;
         }

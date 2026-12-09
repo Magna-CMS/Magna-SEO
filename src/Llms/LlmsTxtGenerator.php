@@ -12,6 +12,7 @@ use Magna\Seo\Registry\SeoSourceRegistry;
 use Magna\Seo\Settings\SeoSettings;
 use Magna\Seo\Subjects\SeoSubject;
 use Magna\Seo\Support\SeoMetaRepository;
+use Magna\Seo\Support\SubjectOverrides;
 use Throwable;
 
 /**
@@ -229,7 +230,7 @@ final class LlmsTxtGenerator
                     static fn (SeoSubject $subject): bool => $subject->indexable && $subject->url !== '',
                 ));
 
-                foreach ($this->withoutNoindex($candidates, $modelClass) as $subject) {
+                foreach ((new SubjectOverrides($this->meta))->withoutNoindex($candidates, $modelClass) as $subject) {
                     $subjects[] = $subject;
                 }
             });
@@ -245,50 +246,6 @@ final class LlmsTxtGenerator
         return $subjects;
     }
 
-    /**
-     * Drop pages an editor pushed out of the index. A page marked noindex is one
-     * the site does not want represented by a machine, and that intent should not
-     * depend on which machine is asking.
-     *
-     * @param  list<SeoSubject>  $subjects
-     * @param  class-string|null  $modelClass
-     * @return list<SeoSubject>
-     */
-    private function withoutNoindex(array $subjects, ?string $modelClass): array
-    {
-        if ($modelClass === null || $subjects === []) {
-            return $subjects;
-        }
-
-        $pairs = [];
-        foreach ($subjects as $subject) {
-            if ($subject->modelId !== null && $subject->modelId !== '') {
-                $pairs[] = [$modelClass, $subject->modelId];
-            }
-        }
-
-        if ($pairs === []) {
-            return $subjects;
-        }
-
-        $overrides = $this->meta->forMany($pairs);
-
-        return array_values(array_filter($subjects, function (SeoSubject $subject) use ($overrides, $modelClass): bool {
-            if ($subject->modelId === null || $subject->modelId === '') {
-                return true;
-            }
-
-            $override = $overrides[$this->meta->key($modelClass, $subject->modelId)] ?? null;
-
-            return $override === null || (bool) $override->getAttribute('robots_index') !== false;
-        }));
-    }
-
-    /**
-     * Markdown, not HTML: the characters that need neutralising are the ones that
-     * would break a link or start a heading, and newlines that would end a list
-     * item early.
-     */
     /**
      * The source's syndication feeds as index lines, when it publishes any
      * ({@see ProvidesFeeds}). A source that fails here loses only its feed
@@ -319,6 +276,11 @@ final class LlmsTxtGenerator
         return $lines;
     }
 
+    /**
+     * Markdown, not HTML: the characters that need neutralising are the ones that
+     * would break a link or start a heading, and newlines that would end a list
+     * item early.
+     */
     private function escape(string $value): string
     {
         $value = trim((string) preg_replace('/\s+/u', ' ', $value));

@@ -133,4 +133,26 @@ final class ScanSummary
 
         return is_string($path) && $path !== '' && $path !== '/' ? $path : 'Home page';
     }
+
+    /**
+     * The latest scan with its rollups and most recent issues, or a null scan
+     * when none has run yet: what the health and dashboard screens both show.
+     *
+     * @return array{scan: SeoScan|null, bySeverity: array<string, int>, byCheck: array<string, int>, issues: Collection<int, SeoScanIssue>}
+     */
+    public function findings(int $limit = 50): array
+    {
+        $scan = $this->latest();
+
+        if ($scan === null) {
+            return ['scan' => null, 'bySeverity' => [], 'byCheck' => [], 'issues' => collect()];
+        }
+
+        return [
+            'scan' => $scan,
+            'bySeverity' => $this->countsBySeverity($scan),
+            'byCheck' => $this->countsByCheck($scan),
+            'issues' => $this->recentIssues($scan, $limit),
+        ];
+    }
 }

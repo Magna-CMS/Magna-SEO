@@ -9,6 +9,7 @@ use Magna\Seo\Models\SeoMeta;
 use Magna\Seo\Registry\SeoSourceRegistry;
 use Magna\Seo\Subjects\SeoSubject;
 use Magna\Seo\Support\SeoMetaRepository;
+use Magna\Seo\Support\SubjectOverrides;
 use Throwable;
 
 /**
@@ -109,51 +110,20 @@ final class LinkSuggester
     private function candidates(SeoSubjectSource $source): array
     {
         $rows = [];
-        $modelClass = $source->modelClass();
 
         try {
-            $source->chunk(function (array $batch) use (&$rows, $modelClass): void {
-                $subjects = array_values(array_filter(
-                    $batch,
-                    static fn (SeoSubject $subject): bool => $subject->indexable && $subject->url !== '' && ! $subject->isListing(),
-                ));
-
-                $overrides = $this->overridesFor($subjects, $modelClass);
-
-                foreach ($subjects as $subject) {
-                    $meta = $modelClass !== null && $subject->modelId !== null
-                        ? ($overrides[$this->meta->key($modelClass, $subject->modelId)] ?? null)
-                        : null;
-
+            (new SubjectOverrides($this->meta))->each(
+                $source,
+                static fn (SeoSubject $subject): bool => $subject->indexable && $subject->url !== '' && ! $subject->isListing(),
+                static function (SeoSubject $subject, ?SeoMeta $meta) use (&$rows): void {
                     $rows[] = [$subject, (bool) ($meta->is_cornerstone ?? false)];
-                }
-            });
+                },
+            );
         } catch (Throwable) {
             // A failing source simply contributes no suggestions.
             return $rows;
         }
 
         return $rows;
-    }
-
-    /**
-     * @param  list<SeoSubject>  $subjects
-     * @param  class-string|null  $modelClass
-     * @return array<string, SeoMeta>
-     */
-    private function overridesFor(array $subjects, ?string $modelClass): array
-    {
-        if ($modelClass === null) {
-            return [];
-        }
-
-        $pairs = [];
-        foreach ($subjects as $subject) {
-            if ($subject->modelId !== null && $subject->modelId !== '') {
-                $pairs[] = [$modelClass, $subject->modelId];
-            }
-        }
-
-        return $pairs === [] ? [] : $this->meta->forMany($pairs);
     }
 }

@@ -48,28 +48,7 @@ final class StaticFileTakeover
      */
     public function takeOver(): array
     {
-        $outcomes = [];
-
-        foreach (self::FILES as $file) {
-            $path = $this->path($file);
-            $backup = $path.self::BACKUP_SUFFIX;
-
-            if (! File::exists($path)) {
-                $outcomes[$file] = 'absent';
-
-                continue;
-            }
-
-            if (File::exists($backup)) {
-                $outcomes[$file] = 'kept';
-
-                continue;
-            }
-
-            $outcomes[$file] = $this->move($path, $backup) ? 'moved' : 'failed';
-        }
-
-        return $outcomes;
+        return $this->relocate(toBackup: true, done: 'moved');
     }
 
     /**
@@ -80,25 +59,31 @@ final class StaticFileTakeover
      */
     public function restore(): array
     {
+        return $this->relocate(toBackup: false, done: 'restored');
+    }
+
+    /**
+     * Move each file between its live and backup names, never over an existing
+     * file: a missing source is "absent", an occupied target is "kept".
+     *
+     * @return array<string, string> file => outcome
+     */
+    private function relocate(bool $toBackup, string $done): array
+    {
         $outcomes = [];
 
         foreach (self::FILES as $file) {
             $path = $this->path($file);
             $backup = $path.self::BACKUP_SUFFIX;
+            [$from, $to] = $toBackup ? [$path, $backup] : [$backup, $path];
 
-            if (! File::exists($backup)) {
+            if (! File::exists($from)) {
                 $outcomes[$file] = 'absent';
-
-                continue;
-            }
-
-            if (File::exists($path)) {
+            } elseif (File::exists($to)) {
                 $outcomes[$file] = 'kept';
-
-                continue;
+            } else {
+                $outcomes[$file] = $this->move($from, $to) ? $done : 'failed';
             }
-
-            $outcomes[$file] = $this->move($backup, $path) ? 'restored' : 'failed';
         }
 
         return $outcomes;

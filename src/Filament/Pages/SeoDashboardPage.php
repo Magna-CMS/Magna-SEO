@@ -101,19 +101,7 @@ class SeoDashboardPage extends Page
      */
     public function findings(): array
     {
-        $summary = app(ScanSummary::class);
-        $scan = $summary->latest();
-
-        if ($scan === null) {
-            return ['scan' => null, 'bySeverity' => [], 'byCheck' => [], 'issues' => collect()];
-        }
-
-        return [
-            'scan' => $scan,
-            'bySeverity' => $summary->countsBySeverity($scan),
-            'byCheck' => $summary->countsByCheck($scan),
-            'issues' => $summary->recentIssues($scan, 50),
-        ];
+        return app(ScanSummary::class)->findings();
     }
 
     /**

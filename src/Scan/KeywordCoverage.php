@@ -9,6 +9,7 @@ use Magna\Seo\Models\SeoMeta;
 use Magna\Seo\Registry\SeoSourceRegistry;
 use Magna\Seo\Subjects\SeoSubject;
 use Magna\Seo\Support\SeoMetaRepository;
+use Magna\Seo\Support\SubjectOverrides;
 use Throwable;
 
 /**
@@ -90,26 +91,16 @@ final class KeywordCoverage
     private function subjectsOf(string $handle, SeoSubjectSource $source): array
     {
         $rows = [];
-        $modelClass = $source->modelClass();
 
         try {
-            $source->chunk(function (array $batch) use (&$rows, $modelClass): void {
-                $subjects = array_values(array_filter(
-                    $batch,
-                    static fn (SeoSubject $subject): bool => $subject->indexable && $subject->url !== '' && ! $subject->isListing(),
-                ));
-
-                $overrides = $this->overridesFor($subjects, $modelClass);
-
-                foreach ($subjects as $subject) {
-                    $meta = $modelClass !== null && $subject->modelId !== null
-                        ? ($overrides[$this->meta->key($modelClass, $subject->modelId)] ?? null)
-                        : null;
-
+            (new SubjectOverrides($this->meta))->each(
+                $source,
+                static fn (SeoSubject $subject): bool => $subject->indexable && $subject->url !== '' && ! $subject->isListing(),
+                static function (SeoSubject $subject, ?SeoMeta $meta) use (&$rows): void {
                     // An editor's noindex takes the page out of the question: nobody
                     // needs a keyword for a page search engines are told to skip.
                     if ($meta?->getAttribute('robots_index') === false) {
-                        continue;
+                        return;
                     }
 
                     $keywords = $meta === null ? [] : ($meta->focus_keywords ?? []);
@@ -118,8 +109,8 @@ final class KeywordCoverage
                         $keywords,
                         static fn (string $keyword): bool => trim($keyword) !== '',
                     ))];
-                }
-            });
+                },
+            );
         } catch (Throwable) {
             // A faulty source is already reported by the scan; coverage simply
             // reports on what it can read.
@@ -127,26 +118,5 @@ final class KeywordCoverage
         }
 
         return $rows;
-    }
-
-    /**
-     * @param  list<SeoSubject>  $subjects
-     * @param  class-string|null  $modelClass
-     * @return array<string, SeoMeta>
-     */
-    private function overridesFor(array $subjects, ?string $modelClass): array
-    {
-        if ($modelClass === null) {
-            return [];
-        }
-
-        $pairs = [];
-        foreach ($subjects as $subject) {
-            if ($subject->modelId !== null && $subject->modelId !== '') {
-                $pairs[] = [$modelClass, $subject->modelId];
-            }
-        }
-
-        return $pairs === [] ? [] : $this->meta->forMany($pairs);
     }
 }

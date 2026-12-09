@@ -11,6 +11,7 @@ use Magna\Seo\Registry\SeoSourceRegistry;
 use Magna\Seo\Subjects\SeoSubject;
 use Magna\Seo\Support\HreflangSet;
 use Magna\Seo\Support\SeoMetaRepository;
+use Magna\Seo\Support\SubjectOverrides;
 use Throwable;
 
 /**
@@ -222,34 +223,7 @@ final class SitemapGenerator
             static fn (SeoSubject $subject): bool => $subject->indexable && $subject->url !== '',
         ));
 
-        $modelClass = $source->modelClass();
-
-        if ($modelClass === null || $candidates === []) {
-            return $candidates;
-        }
-
-        $pairs = [];
-        foreach ($candidates as $subject) {
-            if ($subject->modelId !== null && $subject->modelId !== '') {
-                $pairs[] = [$modelClass, $subject->modelId];
-            }
-        }
-
-        if ($pairs === []) {
-            return $candidates;
-        }
-
-        $overrides = $this->meta->forMany($pairs);
-
-        return array_values(array_filter($candidates, function (SeoSubject $subject) use ($overrides, $modelClass): bool {
-            if ($subject->modelId === null || $subject->modelId === '') {
-                return true;
-            }
-
-            $override = $overrides[$this->meta->key($modelClass, $subject->modelId)] ?? null;
-
-            return $override === null || (bool) $override->getAttribute('robots_index') !== false;
-        }));
+        return (new SubjectOverrides($this->meta))->withoutNoindex($candidates, $source->modelClass());
     }
 
     private function urlset(string $body): string
