@@ -67,7 +67,46 @@ final class ArticleNodeFactory implements SchemaNodeFactory
             $node['publisher'] = ['@id' => $context->identityId];
         }
 
-        return [$node];
+        return [$this->withTaxonomy($node, $subject->raw)];
+    }
+
+    /**
+     * Section, keywords and series membership, read from the source's raw
+     * extras: `article_section` (string), `keywords` (list of strings) and
+     * `series` (`{name, url?}`), each emitted only when the source gave one.
+     *
+     * @param  array<string, mixed>  $node
+     * @param  array<string, mixed>  $raw
+     * @return array<string, mixed>
+     */
+    private function withTaxonomy(array $node, array $raw): array
+    {
+        $section = $raw['article_section'] ?? null;
+        if (is_string($section) && trim($section) !== '') {
+            $node['articleSection'] = trim($section);
+        }
+
+        $keywords = is_array($raw['keywords'] ?? null) ? $raw['keywords'] : [];
+        $keywords = array_values(array_filter(
+            array_map(static fn (mixed $keyword): string => is_string($keyword) ? trim($keyword) : '', $keywords),
+            static fn (string $keyword): bool => $keyword !== '',
+        ));
+        if ($keywords !== []) {
+            $node['keywords'] = implode(', ', $keywords);
+        }
+
+        $series = $raw['series'] ?? null;
+        $seriesName = is_array($series) && is_string($series['name'] ?? null) ? trim($series['name']) : '';
+        if ($seriesName !== '') {
+            $part = ['@type' => 'CreativeWorkSeries', 'name' => $seriesName];
+            $seriesUrl = $series['url'] ?? null;
+            if (is_string($seriesUrl) && $seriesUrl !== '') {
+                $part['url'] = $seriesUrl;
+            }
+            $node['isPartOf'] = $part;
+        }
+
+        return $node;
     }
 
     /**

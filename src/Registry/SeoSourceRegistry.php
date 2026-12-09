@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Magna\Seo\Registry;
 
 use InvalidArgumentException;
+use Magna\Seo\Contracts\ResolvesSubjectsByPath;
 use Magna\Seo\Contracts\SeoSubjectSource;
+use Magna\Seo\Subjects\ResolvedSubject;
 use Magna\Seo\Subjects\SeoSubject;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -77,6 +79,42 @@ final class SeoSourceRegistry
         ksort($sources);
 
         return $sources;
+    }
+
+    /**
+     * The subject served at a site-relative path, asked of every source that
+     * resolves by path ({@see ResolvesSubjectsByPath}) in handle order; the first
+     * that recognises the path wins. Fail-safe like {@see self::resolve()}: a
+     * source that throws is logged and skipped, so a broken plugin costs its own
+     * pages their rich head, never the render.
+     *
+     * @param  string  $path  Site-relative, leading slash, locale prefix included, no query string.
+     */
+    public function resolvePath(string $path, int $page = 1): ?ResolvedSubject
+    {
+        foreach ($this->all() as $handle => $source) {
+            if (! $source instanceof ResolvesSubjectsByPath) {
+                continue;
+            }
+
+            try {
+                $subject = $source->subjectForPath($path, max(1, $page));
+            } catch (Throwable $e) {
+                $this->logger->warning('SEO subject resolution by path failed.', [
+                    'handle' => $handle,
+                    'path' => $path,
+                    'exception' => $e->getMessage(),
+                ]);
+
+                continue;
+            }
+
+            if ($subject !== null) {
+                return new ResolvedSubject($source, $subject);
+            }
+        }
+
+        return null;
     }
 
     /**

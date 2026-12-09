@@ -6,6 +6,7 @@ namespace Magna\Seo\Listeners;
 
 use Illuminate\Support\Facades\Log;
 use Magna\Content\Entry;
+use Magna\Seo\Events\SubjectChanged;
 use Magna\Seo\Integrations\IndexNowQueue;
 use Magna\Seo\Jobs\FlushIndexNowQueueJob;
 use Magna\Seo\Settings\SeoSettings;
@@ -37,13 +38,7 @@ final class PingIndexNow
                 return;
             }
 
-            $entry = $event->entry ?? null;
-
-            if (! $entry instanceof Entry) {
-                return;
-            }
-
-            $url = $this->urlFor($entry);
+            $url = $this->urlForEvent($event);
 
             if ($url === '') {
                 return;
@@ -55,6 +50,21 @@ final class PingIndexNow
         } catch (Throwable $e) {
             Log::warning('IndexNow ping skipped.', ['exception' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * A core entry event names an entry whose URL is worked out here; a
+     * {@see SubjectChanged} from a content plugin carries its URL already.
+     */
+    private function urlForEvent(object $event): string
+    {
+        if ($event instanceof SubjectChanged) {
+            return trim($event->url);
+        }
+
+        $entry = $event->entry ?? null;
+
+        return $entry instanceof Entry ? $this->urlFor($entry) : '';
     }
 
     private function urlFor(Entry $entry): string

@@ -386,7 +386,7 @@ final class Scorecard
             try {
                 $source->chunk(function (array $batch) use (&$subjects): void {
                     foreach ($batch as $subject) {
-                        if ($subject->indexable) {
+                        if ($subject->indexable && ! $subject->isListing()) {
                             $subjects[] = $subject;
                         }
                     }

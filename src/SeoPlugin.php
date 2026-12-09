@@ -57,6 +57,7 @@ use Magna\Seo\Commands\SeoScorecardCommand;
 use Magna\Seo\Contracts\SeoSubjectSource;
 use Magna\Seo\Delivery\DeliverySeoDecorator;
 use Magna\Seo\Delivery\EntryPayloadMapper;
+use Magna\Seo\Events\SubjectChanged;
 use Magna\Seo\Filament\EntrySeoColumns;
 use Magna\Seo\Filament\EntrySeoFields;
 use Magna\Seo\Filament\Pages\SeoContentPage;
@@ -97,6 +98,7 @@ use Magna\Seo\Scan\Checks\ThinContentCheck;
 use Magna\Seo\Scan\ScanReporter;
 use Magna\Seo\Scan\SiteScanner;
 use Magna\Seo\Schema\Nodes\ArticleNodeFactory;
+use Magna\Seo\Schema\Nodes\BlogNodeFactory;
 use Magna\Seo\Schema\Nodes\BreadcrumbNodeFactory;
 use Magna\Seo\Schema\Nodes\FaqNodeFactory;
 use Magna\Seo\Schema\Nodes\HowToNodeFactory;
@@ -187,6 +189,11 @@ class SeoPlugin extends Plugin implements DecoratesDeliveryResponse, ExtendsEntr
         foreach ([EntryPublished::class, EntryUpdated::class, EntryUnpublished::class, EntryDeleted::class] as $event) {
             $this->listen($event, PingIndexNow::class);
         }
+
+        // Content outside entries (blog posts) announces its public changes
+        // through SEO's own event; it means the same as an entry event.
+        $this->listen(SubjectChanged::class, PingIndexNow::class);
+        $this->listen(SubjectChanged::class, PurgeGeneratedFiles::class);
 
         // Warn the author at publish time about the problems that are cheap to
         // check and expensive to leave. Never blocks the publish.
@@ -389,6 +396,7 @@ class SeoPlugin extends Plugin implements DecoratesDeliveryResponse, ExtendsEntr
                 new IdentityNodeFactory,
                 new WebPageNodeFactory,
                 new ArticleNodeFactory,
+                new BlogNodeFactory,
                 new BreadcrumbNodeFactory,
                 new ImageNodeFactory,
                 new FaqNodeFactory,

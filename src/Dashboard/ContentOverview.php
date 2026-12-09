@@ -109,7 +109,7 @@ final class ContentOverview
             $source->chunk(function (array $batch) use (&$rows, $handle, $modelClass): void {
                 $subjects = array_values(array_filter(
                     $batch,
-                    static fn (SeoSubject $subject): bool => $subject->url !== '',
+                    static fn (SeoSubject $subject): bool => $subject->url !== '' && ! $subject->isListing(),
                 ));
 
                 $overrides = $this->overridesFor($subjects, $modelClass);

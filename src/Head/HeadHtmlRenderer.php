@@ -43,6 +43,11 @@ final class HeadHtmlRenderer
                 .'" href="'.$this->escape($alternate['href']).'">';
         }
 
+        foreach ($payload->feeds as $feed) {
+            $lines[] = '<link rel="alternate" type="'.$this->escape($feed['type']).'" title="'.$this->escape($feed['title'])
+                .'" href="'.$this->escape($feed['href']).'">';
+        }
+
         foreach ($payload->jsonLd as $node) {
             $json = json_encode($node, self::JSON_FLAGS);
             if ($json !== false) {

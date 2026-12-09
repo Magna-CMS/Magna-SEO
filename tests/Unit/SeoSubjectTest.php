@@ -49,4 +49,16 @@ final class SeoSubjectTest extends TestCase
         $this->assertSame([], $subject->alternates);
         $this->assertNull($subject->author);
     }
+
+    public function test_only_an_archive_is_a_listing(): void
+    {
+        $make = static fn (SubjectType $type): SeoSubject => new SeoSubject(
+            key: 'k', type: $type, url: 'https://site.test/x', title: 'X', locale: 'en',
+            indexable: true, updatedAt: new DateTimeImmutable,
+        );
+
+        $this->assertTrue($make(SubjectType::Archive)->isListing());
+        $this->assertFalse($make(SubjectType::Article)->isListing());
+        $this->assertFalse($make(SubjectType::Page)->isListing());
+    }
 }

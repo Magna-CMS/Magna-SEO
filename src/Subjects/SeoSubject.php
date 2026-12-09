@@ -79,6 +79,18 @@ final readonly class SeoSubject
     }
 
     /**
+     * Whether this subject is a listing of other content (a blog index, a
+     * category or tag page) rather than content of its own. Listings belong in
+     * sitemaps, llms.txt and rendered heads; they have no body to analyse, no
+     * keyword to target and no per-entity override, so editor surfaces and
+     * content-quality scans leave them out.
+     */
+    public function isListing(): bool
+    {
+        return $this->type === SubjectType::Archive;
+    }
+
+    /**
      * The preferred social/preview image, if the source supplied any.
      */
     public function primaryImage(): ?SeoImage

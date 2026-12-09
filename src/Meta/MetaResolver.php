@@ -77,13 +77,74 @@ final class MetaResolver
             $links['apple-touch-icon'] = $siteIcon->url;
         }
 
+        foreach ($this->paginationLinks($subject) as $rel => $href) {
+            $links[$rel] = $href;
+        }
+
         return new HeadPayload(
             title: $title,
             metaNames: $names,
             metaProperties: $properties,
             links: $links,
             alternates: HreflangSet::forSubject($subject),
+            feeds: $this->feeds($subject),
         );
+    }
+
+    /**
+     * rel=prev / rel=next for one page of a paginated listing, from the source's
+     * `raw['pagination']`. Only safe URLs survive: the source built them, but
+     * they still end up inside an attribute.
+     *
+     * @return array<string, string>
+     */
+    private function paginationLinks(SeoSubject $subject): array
+    {
+        $pagination = $subject->raw['pagination'] ?? null;
+        if (! is_array($pagination)) {
+            return [];
+        }
+
+        $links = [];
+        foreach (['prev', 'next'] as $rel) {
+            $href = $pagination[$rel] ?? null;
+            if (is_string($href) && $href !== '' && $this->isSafeUrl($href)) {
+                $links[$rel] = $href;
+            }
+        }
+
+        return $links;
+    }
+
+    /**
+     * Syndication feeds the source advertises for this document
+     * (`raw['feeds']`, each `{url, title}`), as RSS alternates.
+     *
+     * @return list<array{href: string, title: string, type: string}>
+     */
+    private function feeds(SeoSubject $subject): array
+    {
+        $feeds = $subject->raw['feeds'] ?? null;
+        if (! is_array($feeds)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($feeds as $feed) {
+            $url = is_array($feed) ? ($feed['url'] ?? null) : null;
+            if (! is_string($url) || $url === '' || ! $this->isSafeUrl($url)) {
+                continue;
+            }
+
+            $title = $feed['title'] ?? null;
+            $out[] = [
+                'href' => $url,
+                'title' => is_string($title) && trim($title) !== '' ? trim($title) : 'RSS',
+                'type' => 'application/rss+xml',
+            ];
+        }
+
+        return $out;
     }
 
     /**
@@ -261,6 +322,20 @@ final class MetaResolver
                 $properties['article:published_time'] = $subject->publishedAt->format('c');
             }
             $properties['article:modified_time'] = $subject->updatedAt->format('c');
+
+            // Open Graph's article:author is a profile URL; a name is the
+            // documented fallback when the author has no page of their own.
+            if ($subject->author !== null) {
+                $authorUrl = $subject->author->url;
+                $properties['article:author'] = $authorUrl !== null && $this->isSafeUrl($authorUrl)
+                    ? $authorUrl
+                    : $subject->author->name;
+            }
+
+            $section = $subject->raw['article_section'] ?? null;
+            if (is_string($section) && trim($section) !== '') {
+                $properties['article:section'] = trim($section);
+            }
         }
 
         return $properties;

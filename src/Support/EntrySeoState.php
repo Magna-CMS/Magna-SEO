@@ -22,6 +22,7 @@ final class EntrySeoState
         'seo_title', 'seo_description', 'seo_canonical_url',
         'seo_robots_index', 'seo_robots_follow',
         'seo_og_title', 'seo_og_description', 'seo_twitter_card', 'seo_focus_keyword',
+        'seo_og_image_id', 'seo_twitter_image_id',
         'seo_is_cornerstone',
         ...self::APP_FIELDS,
     ];
@@ -63,6 +64,8 @@ final class EntrySeoState
                 'seo_og_description' => null,
                 'seo_twitter_card' => null,
                 'seo_focus_keyword' => null,
+                'seo_og_image_id' => null,
+                'seo_twitter_image_id' => null,
                 'seo_is_cornerstone' => false,
                 ...$this->loadApp(null),
             ];
@@ -80,6 +83,8 @@ final class EntrySeoState
             'seo_og_description' => $meta->og_description,
             'seo_twitter_card' => $meta->twitter_card,
             'seo_focus_keyword' => $keywords[0] ?? null,
+            'seo_og_image_id' => $meta->og_image_id,
+            'seo_twitter_image_id' => $meta->twitter_image_id,
             'seo_is_cornerstone' => $meta->is_cornerstone,
             ...$this->loadApp($meta->schema_overrides[SoftwareApplicationNodeFactory::KEY] ?? null),
         ];
@@ -196,6 +201,8 @@ final class EntrySeoState
             'og_description' => $this->clean($state, 'seo_og_description'),
             'twitter_card' => $this->clean($state, 'seo_twitter_card'),
             'focus_keywords' => $keyword !== '' ? [$keyword] : null,
+            'og_image_id' => $this->clean($state, 'seo_og_image_id'),
+            'twitter_image_id' => $this->clean($state, 'seo_twitter_image_id'),
             'is_cornerstone' => $cornerstone,
         ];
 
@@ -219,6 +226,8 @@ final class EntrySeoState
             && $attributes['og_description'] === null
             && $attributes['twitter_card'] === null
             && $attributes['focus_keywords'] === null
+            && $attributes['og_image_id'] === null
+            && $attributes['twitter_image_id'] === null
             && $attributes['schema_overrides'] === null;
 
         if ($isBlank && $existing === null) {

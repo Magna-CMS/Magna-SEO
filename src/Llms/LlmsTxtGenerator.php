@@ -6,6 +6,7 @@ namespace Magna\Seo\Llms;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Magna\Seo\Contracts\ProvidesFeeds;
 use Magna\Seo\Contracts\SeoSubjectSource;
 use Magna\Seo\Registry\SeoSourceRegistry;
 use Magna\Seo\Settings\SeoSettings;
@@ -64,7 +65,9 @@ final class LlmsTxtGenerator
                 continue;
             }
 
-            if ($subjects === []) {
+            $feeds = $this->feedLines($source);
+
+            if ($subjects === [] && $feeds === '') {
                 continue;
             }
 
@@ -73,6 +76,8 @@ final class LlmsTxtGenerator
             foreach ($subjects as $subject) {
                 $document .= $this->line($subject);
             }
+
+            $document .= $feeds;
         }
 
         if ($complete) {
@@ -284,6 +289,36 @@ final class LlmsTxtGenerator
      * would break a link or start a heading, and newlines that would end a list
      * item early.
      */
+    /**
+     * The source's syndication feeds as index lines, when it publishes any
+     * ({@see ProvidesFeeds}). A source that fails here loses only its feed
+     * lines, never its section.
+     */
+    private function feedLines(SeoSubjectSource $source): string
+    {
+        if (! $source instanceof ProvidesFeeds) {
+            return '';
+        }
+
+        try {
+            $feeds = $source->feeds();
+        } catch (Throwable $e) {
+            Log::warning('llms.txt: a source\'s feeds failed and were skipped.', [
+                'source' => $source->handle(),
+                'exception' => $e->getMessage(),
+            ]);
+
+            return '';
+        }
+
+        $lines = '';
+        foreach ($feeds as $feed) {
+            $lines .= '- ['.$this->escape($feed['title']).']('.$feed['url'].")\n";
+        }
+
+        return $lines;
+    }
+
     private function escape(string $value): string
     {
         $value = trim((string) preg_replace('/\s+/u', ' ', $value));

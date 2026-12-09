@@ -20,6 +20,7 @@ final readonly class HeadPayload
      * @param  array<string, string>  $links  <link rel="k" href="v">
      * @param  list<array{hreflang: string, href: string}>  $alternates  <link rel="alternate" hreflang href>
      * @param  list<array<string, mixed>>  $jsonLd  schema.org graph nodes
+     * @param  list<array{href: string, title: string, type: string}>  $feeds  <link rel="alternate" type title href> — syndication feeds
      */
     public function __construct(
         public string $title,
@@ -28,6 +29,7 @@ final readonly class HeadPayload
         public array $links = [],
         public array $alternates = [],
         public array $jsonLd = [],
+        public array $feeds = [],
     ) {}
 
     /**
@@ -45,6 +47,7 @@ final readonly class HeadPayload
             links: $this->links,
             alternates: $this->alternates,
             jsonLd: $jsonLd,
+            feeds: $this->feeds,
         );
     }
 
@@ -52,11 +55,14 @@ final readonly class HeadPayload
      * Structured form for the delivery API, letting a headless frontend drive its
      * own head primitives instead of injecting raw HTML.
      *
-     * @return array{title: string, meta: array<string, string>, properties: array<string, string>, links: array<string, string>, alternates: list<array{hreflang: string, href: string}>, jsonld: list<array<string, mixed>>}
+     * `feeds` is present only when the document has any, so the shape every
+     * existing delivery consumer reads is unchanged.
+     *
+     * @return array{title: string, meta: array<string, string>, properties: array<string, string>, links: array<string, string>, alternates: list<array{hreflang: string, href: string}>, jsonld: list<array<string, mixed>>, feeds?: list<array{href: string, title: string, type: string}>}
      */
     public function toArray(): array
     {
-        return [
+        $array = [
             'title' => $this->title,
             'meta' => $this->metaNames,
             'properties' => $this->metaProperties,
@@ -64,5 +70,11 @@ final readonly class HeadPayload
             'alternates' => $this->alternates,
             'jsonld' => $this->jsonLd,
         ];
+
+        if ($this->feeds !== []) {
+            $array['feeds'] = $this->feeds;
+        }
+
+        return $array;
     }
 }

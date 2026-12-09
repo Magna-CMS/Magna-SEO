@@ -96,7 +96,7 @@ final class KeywordCoverage
             $source->chunk(function (array $batch) use (&$rows, $modelClass): void {
                 $subjects = array_values(array_filter(
                     $batch,
-                    static fn (SeoSubject $subject): bool => $subject->indexable && $subject->url !== '',
+                    static fn (SeoSubject $subject): bool => $subject->indexable && $subject->url !== '' && ! $subject->isListing(),
                 ));
 
                 $overrides = $this->overridesFor($subjects, $modelClass);

@@ -17,7 +17,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Magna\Media\Media;
+use Magna\Seo\Filament\MediaImageSelect;
 use Magna\Seo\Integrations\SearchConsole;
 use Magna\Seo\Robots\StaticFileTakeover;
 use Magna\Seo\Settings\SeoSettings;
@@ -387,38 +387,6 @@ class SeoSettingsPage extends Page implements HasForms
      */
     private static function mediaSelect(string $name, string $label): Select
     {
-        $describe = static fn (Media $media): string => $media->original_filename
-            .(($media->width !== null && $media->height !== null) ? " — {$media->width} × {$media->height}" : '')
-            .' — '.number_format($media->size / 1024).' KB';
-
-        $images = static fn () => Media::query()
-            ->where('mime_type', 'like', 'image/%')
-            ->where('mime_type', '!=', 'image/svg+xml')
-            ->latest()
-            ->limit(50);
-
-        return Select::make($name)
-            ->label($label)
-            ->searchable()
-            ->native(false)
-            ->options(static fn (): array => $images()->get()->mapWithKeys(
-                static fn (Media $media): array => [$media->id => $describe($media)],
-            )->all())
-            ->getSearchResultsUsing(static fn (string $search): array => $images()
-                ->where(static fn ($query) => $query
-                    ->where('original_filename', 'like', '%'.$search.'%')
-                    ->orWhere('alt', 'like', '%'.$search.'%'))
-                ->get()
-                ->mapWithKeys(static fn (Media $media): array => [$media->id => $describe($media)])
-                ->all())
-            ->getOptionLabelUsing(static function (mixed $value) use ($describe): ?string {
-                if (! is_string($value) || trim($value) === '') {
-                    return null;
-                }
-
-                $media = Media::query()->whereKey($value)->first();
-
-                return $media instanceof Media ? $describe($media) : 'Not in the media library: '.$value;
-            });
+        return MediaImageSelect::make($name, $label);
     }
 }

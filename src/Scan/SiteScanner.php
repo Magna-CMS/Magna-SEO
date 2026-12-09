@@ -157,7 +157,8 @@ final class SiteScanner
             try {
                 $source->chunk(function (array $batch) use (&$subjects, $handle): void {
                     foreach ($batch as $subject) {
-                        if ($subject->indexable) {
+                        // Listings have no content of their own to judge.
+                        if ($subject->indexable && ! $subject->isListing()) {
                             $subjects[] = new ScannedSubject($handle, $subject);
                         }
                     }

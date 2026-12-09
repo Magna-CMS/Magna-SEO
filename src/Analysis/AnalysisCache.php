@@ -89,6 +89,10 @@ final class AnalysisCache
 
             $source->chunk(function (array $batch) use ($modelClass, $each, &$count): void {
                 foreach ($batch as $subject) {
+                    if ($subject->isListing()) {
+                        continue;
+                    }
+
                     try {
                         $report = $this->refresh($subject, $modelClass);
                     } catch (Throwable) {

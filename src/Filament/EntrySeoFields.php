@@ -80,6 +80,15 @@ final class EntrySeoFields
                     TextInput::make('seo_og_title')->label('Social title')->maxLength(255)->dehydrated(false),
                     TextInput::make('seo_twitter_card')->label('Twitter card type')->dehydrated(false),
                     Textarea::make('seo_og_description')->label('Social description')->rows(2)->dehydrated(false)->columnSpanFull(),
+                    // Share-card images. Empty means the page's own image (a
+                    // post's featured image), then the site default; Twitter
+                    // falls back to the social image.
+                    MediaImageSelect::make('seo_og_image_id', 'Social image')
+                        ->helperText('Shown when the page is shared. 1200 × 630 works everywhere.')
+                        ->dehydrated(false),
+                    MediaImageSelect::make('seo_twitter_image_id', 'Twitter image')
+                        ->helperText('Only if X/Twitter should show a different image.')
+                        ->dehydrated(false),
                     TextInput::make('seo_focus_keyword')->label('Focus keyword')->dehydrated(false)->columnSpanFull(),
 
                     Toggle::make('seo_is_cornerstone')

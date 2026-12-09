@@ -62,6 +62,24 @@ final class EntrySeoStateTest extends PluginTestCase
         $this->assertSame('coffee', $loaded['seo_focus_keyword']);
     }
 
+    public function test_the_share_image_pickers_round_trip_to_their_columns(): void
+    {
+        $page = $this->record();
+
+        $this->state()->save($page, [
+            'seo_og_image_id' => '01JOGIMAGE000000000000000A',
+            'seo_twitter_image_id' => ' ',
+        ]);
+
+        $meta = $this->app->make(SeoMetaRepository::class)->forModel($page);
+        $this->assertSame('01JOGIMAGE000000000000000A', $meta?->og_image_id);
+        $this->assertNull($meta?->twitter_image_id, 'a blank picker stores nothing');
+
+        $loaded = $this->state()->load($page);
+        $this->assertSame('01JOGIMAGE000000000000000A', $loaded['seo_og_image_id']);
+        $this->assertNull($loaded['seo_twitter_image_id']);
+    }
+
     public function test_a_blank_panel_does_not_create_a_row(): void
     {
         $page = $this->record();

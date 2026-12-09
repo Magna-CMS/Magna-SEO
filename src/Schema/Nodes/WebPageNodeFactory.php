@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Magna\Seo\Schema\Nodes;
 
 use Magna\Seo\Contracts\SchemaNodeFactory;
+use Magna\Seo\Enums\SubjectType;
 use Magna\Seo\Schema\SchemaContext;
 
 /**
@@ -20,7 +21,10 @@ final class WebPageNodeFactory implements SchemaNodeFactory
     {
         $subject = $context->subject;
 
-        $node = ['@type' => 'WebPage'];
+        // A listing (blog index, category, tag, author archive) is a
+        // CollectionPage: the WebPage subtype search engines read as "a page
+        // of links to other content" rather than content of its own.
+        $node = ['@type' => $subject->type === SubjectType::Archive ? 'CollectionPage' : 'WebPage'];
 
         if ($context->webPageId !== null) {
             $node['@id'] = $context->webPageId;
