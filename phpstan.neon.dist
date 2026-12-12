@@ -1,0 +1,22 @@
+# Static analysis for this plugin.
+#
+# The CMS's own phpstan.neon analyses core, never plugins-dev — so a plugin
+# only gets analysed if it carries its own config. Run from the CMS root,
+# which is where the autoloader and larastan live:
+#
+#   php bin/plugin-gates.php <vendor/package>
+#
+# The level is a ratchet: raise it when the code allows, never lower it,
+# and never add a baseline — errors get fixed, not filed.
+includes:
+    - ../../../vendor/larastan/larastan/extension.neon
+
+# Probed 2026-12-12: the highest level this codebase currently passes.
+# Level 5 reports 4 errors, all view-string literals Filament's View::make
+# cannot verify from a static run — the next rung to earn. Floor pinned in
+# core's PluginArchitectureTest; ratchet upward only.
+parameters:
+    level: 4
+
+    paths:
+        - src

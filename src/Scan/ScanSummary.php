@@ -99,20 +99,20 @@ final class ScanSummary
                 $group['issues'],
             );
 
-            usort($severities, static fn (string $a, string $b): int => ($weights[$b] ?? 0) <=> ($weights[$a] ?? 0));
+            usort($severities, static fn (string $a, string $b): int => $weights[$b] <=> $weights[$a]);
 
             $rows[] = [
                 'url' => $group['url'] ?? null,
-                'source' => $group['source'] ?? '',
+                'source' => $group['source'],
                 'title' => $this->pageTitle($group['url'] ?? null, $key),
-                'worst' => $severities[0] ?? 'notice',
+                'worst' => $severities[0],
                 'count' => count($group['issues']),
                 'issues' => $group['issues'],
             ];
         }
 
         usort($rows, static function (array $a, array $b) use ($weights): int {
-            return [$weights[$b['worst']] ?? 0, $b['count']] <=> [$weights[$a['worst']] ?? 0, $a['count']];
+            return [$weights[$b['worst']], $b['count']] <=> [$weights[$a['worst']], $a['count']];
         });
 
         return array_slice($rows, 0, $limit);

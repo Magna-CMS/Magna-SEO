@@ -117,12 +117,12 @@ final class AnalysisCache
     {
         $head = $this->resolver->resolve($subject, $meta, SeoSettings::get());
 
-        $keywords = $meta?->focus_keywords ?? [];
+        $keywords = $meta->focus_keywords ?? [];
 
         return $this->analyser->analyse(AnalysisInput::forSubject(
             $subject,
             $head->metaNames['description'] ?? '',
-            is_array($keywords) ? (string) ($keywords[0] ?? '') : '',
+            (string) ($keywords[0] ?? ''),
             $meta?->title,
         ));
     }
