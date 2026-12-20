@@ -126,7 +126,12 @@ class SeoRedirectResource extends Resource
                 ->visible(fn (Get $get): bool => (int) $get('status_code') !== 410)
                 ->helperText('A path such as /new-page, or a full https:// URL.')
                 ->rules([
-                    static function (string $attribute, mixed $value, callable $fail): void {
+                    // Filament evaluates each rule entry as a closure and injects
+                    // its parameters by name; a bare Laravel validation closure
+                    // declares $attribute, which Filament cannot inject, and the
+                    // form 500s. The outer closure is what Filament evaluates —
+                    // the validation closure is its return value.
+                    fn (): \Closure => static function (string $attribute, mixed $value, \Closure $fail): void {
                         if (! is_string($value) || $value === '') {
                             return;
                         }
