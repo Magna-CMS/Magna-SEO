@@ -57,6 +57,12 @@ class SeoSettingsPage extends Page implements HasForms
         return auth()->user()?->can('seo.settings.manage') ?? false;
     }
 
+    /** Integration credentials and auto-submission need their own permission. */
+    public static function canManageIntegrations(): bool
+    {
+        return auth()->user()?->can('seo.integrations.manage') ?? false;
+    }
+
     public function mount(): void
     {
         $settings = SeoSettings::get();
@@ -191,8 +197,10 @@ class SeoSettingsPage extends Page implements HasForms
                         TextInput::make('indexnow_key')
                             ->label('IndexNow key')
                             ->helperText('Served at /{key}.txt. Generated automatically on first submission if left blank.')
+                            ->disabled(fn (): bool => ! self::canManageIntegrations())
                             ->maxLength(128),
                         Toggle::make('indexnow_auto_submit')
+                            ->disabled(fn (): bool => ! self::canManageIntegrations())
                             ->label('Submit to IndexNow automatically')
                             ->helperText('Tells Bing, Yandex and others as soon as a page is published, updated or deleted. Changes are batched, not sent one per save.'),
                     ]),
@@ -224,6 +232,7 @@ class SeoSettingsPage extends Page implements HasForms
                     ]),
 
                 Section::make('Search Console')
+                    ->disabled(fn (): bool => ! self::canManageIntegrations())
                     ->description('Shows how each page is actually performing in Google search, next to the page itself. The secret and refresh token are encrypted at rest.')
                     ->columns(2)
                     ->schema([
@@ -301,20 +310,24 @@ class SeoSettingsPage extends Page implements HasForms
         $settings->website_alternate_name = $string('website_alternate_name');
         $settings->theme_color = $string('theme_color');
         $settings->noindex_non_production = (bool) ($data['noindex_non_production'] ?? false);
-        $settings->indexnow_key = $string('indexnow_key');
-        $settings->indexnow_auto_submit = (bool) ($data['indexnow_auto_submit'] ?? false);
         $settings->llms_txt_enabled = (bool) ($data['llms_txt_enabled'] ?? false);
         $settings->llms_full_enabled = (bool) ($data['llms_full_enabled'] ?? false);
         $settings->llms_txt_summary = $string('llms_txt_summary');
         $settings->allow_ai_training = (bool) ($data['allow_ai_training'] ?? false);
         $settings->allow_ai_search = (bool) ($data['allow_ai_search'] ?? false);
         $settings->allow_ai_user_fetch = (bool) ($data['allow_ai_user_fetch'] ?? false);
-        $settings->search_console_site = $string('search_console_site');
-        $settings->search_console_client_id = $string('search_console_client_id');
-        $settings->search_console_client_secret = $string('search_console_client_secret');
-        $settings->search_console_refresh_token = $string('search_console_refresh_token');
-        $settings->bing_webmaster_api_key = $string('bing_webmaster_api_key');
-        $settings->crux_api_key = $string('crux_api_key');
+        // Third-party credentials and submission switches belong to
+        // seo.integrations.manage; without it the stored values are kept.
+        if (self::canManageIntegrations()) {
+            $settings->indexnow_key = $string('indexnow_key');
+            $settings->indexnow_auto_submit = (bool) ($data['indexnow_auto_submit'] ?? false);
+            $settings->search_console_site = $string('search_console_site');
+            $settings->search_console_client_id = $string('search_console_client_id');
+            $settings->search_console_client_secret = $string('search_console_client_secret');
+            $settings->search_console_refresh_token = $string('search_console_refresh_token');
+            $settings->bing_webmaster_api_key = $string('bing_webmaster_api_key');
+            $settings->crux_api_key = $string('crux_api_key');
+        }
         $settings->google_site_verification = $string('google_site_verification');
         $settings->bing_site_verification = $string('bing_site_verification');
         $settings->pinterest_site_verification = $string('pinterest_site_verification');

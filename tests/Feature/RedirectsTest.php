@@ -139,6 +139,17 @@ final class RedirectsTest extends PluginTestCase
         $this->assertNull($match?->target);
     }
 
+    public function test_a_capture_cannot_build_a_protocol_relative_or_backslash_host(): void
+    {
+        $this->rule('^/go/(.*)$', '/$1', ['match_type' => MatchType::Regex->value]);
+        $this->rule('^/to/(.*)$', '$1', ['match_type' => MatchType::Regex->value]);
+
+        $this->assertNull($this->store()->match('/go/\\evil.example')?->target);
+        $this->assertNull($this->store()->match("/go/\t/evil.example")?->target);
+        $this->assertNull($this->store()->match('/to/https:///no-host')?->target);
+        $this->assertSame('/ok', $this->store()->match('/go/ok')?->target);
+    }
+
     public function test_a_dangerous_target_is_refused(): void
     {
         $this->rule('/evil', 'javascript:alert(1)');
