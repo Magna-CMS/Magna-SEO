@@ -4,6 +4,8 @@
 
 <h1 align="center">Magna SEO</h1>
 
+<p align="center"><a href="https://magna.jrstudios.dev">Website</a> · <a href="https://magna.jrstudios.dev/docs">Documentation</a></p>
+
 <p align="center">
   <strong>Magna SEO is the SEO plugin for <a href="https://github.com/Magna-CMS/Magna">Magna CMS</a></strong> —<br>
   one SEO layer for every surface a Magna CMS site exposes.
