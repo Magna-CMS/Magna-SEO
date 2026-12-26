@@ -279,11 +279,22 @@ final class RedirectStore
      */
     private function isSafeTarget(string $target): bool
     {
-        if (str_starts_with($target, '/') && ! str_starts_with($target, '//')) {
-            return true;
+        // Backslashes and control characters (tab, CR, LF are stripped by
+        // browsers) let a regex capture turn "/$1" into "/\host" or "/\t/host",
+        // which a browser reads as a protocol-relative URL to another origin.
+        if (preg_match('/[\x00-\x1f\x7f\\\\]/', $target) === 1) {
+            return false;
         }
 
-        return in_array(strtolower((string) parse_url($target, PHP_URL_SCHEME)), ['http', 'https'], true);
+        if (str_starts_with($target, '/')) {
+            return ! str_starts_with($target, '//');
+        }
+
+        $parts = parse_url($target);
+
+        return is_array($parts)
+            && in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
+            && ($parts['host'] ?? '') !== '';
     }
 
     /**
