@@ -12,7 +12,6 @@
     },
     "entry": "Magna\\Seo\\SeoPlugin",
     "provides": {
-        "apiRoutes": true,
         "adminNavigation": true
     },
     "permissions": [
